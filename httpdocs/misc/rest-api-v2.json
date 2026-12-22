@@ -1709,6 +1709,413 @@
         }
       }
     },
+    "/lua/pro/rest/v2/get/wazuh/alert_notifications.lua": {
+      "get": {
+        "tags": [
+          "Wazuh"
+        ],
+        "summary": "Get the Wazuh notifications by mail",
+        "description": "The pairs Wazuh agent IP, mail address: the mail receives the alerts of the machine matching a Wazuh alert rule, with at least the minimum level. Enterprise L, ClickHouse, Wazuh integration enabled, administrators only.",
+        "operationId": "get_wazuh_alert_notifications",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [],
+        "responses": {
+          "0": {
+            "description": "OK"
+          },
+          "-3": {
+            "description": "NOT_GRANTED"
+          }
+        }
+      }
+    },
+    "/lua/pro/rest/v2/add/wazuh/alert_notification.lua": {
+      "post": {
+        "tags": [
+          "Wazuh"
+        ],
+        "summary": "Add a Wazuh notification",
+        "description": "The recipient and the notification policy of the mail are created when missing. Enterprise L, ClickHouse, Wazuh integration enabled, administrators only.",
+        "operationId": "add_wazuh_alert_notification",
+        "produces": [
+          "application/json"
+        ],
+        "consumes": [
+          "application/x-www-form-urlencoded"
+        ],
+        "parameters": [
+          {
+            "name": "wazuh_notification_ip",
+            "in": "formData",
+            "description": "IPv4 address of the Wazuh agent, * for any",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "wazuh_notification_mail",
+            "in": "formData",
+            "description": "Mail address",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "endpoint_id",
+            "in": "formData",
+            "description": "Existing email connection of the new mails. When missing, a new one is created with the params below",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_server",
+            "in": "formData",
+            "description": "New connection: mail server",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_port",
+            "in": "formData",
+            "description": "New connection: port of the mail server",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "email_sender",
+            "in": "formData",
+            "description": "New connection: sender of the mails",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_username",
+            "in": "formData",
+            "description": "New connection: user name",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_password",
+            "in": "formData",
+            "description": "New connection: password",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "0": {
+            "description": "OK. rsp: num_added, other_connection (mails that keep their connection), unfiltered (mails receiving all the Wazuh alerts from another policy)"
+          },
+          "-2": {
+            "description": "INVALID_ARGUMENTS. The reason is in rsp.type"
+          },
+          "-3": {
+            "description": "NOT_GRANTED"
+          }
+        }
+      }
+    },
+    "/lua/pro/rest/v2/edit/wazuh/alert_notification.lua": {
+      "post": {
+        "tags": [
+          "Wazuh"
+        ],
+        "summary": "Edit a Wazuh notification",
+        "description": "Enterprise L, ClickHouse, Wazuh integration enabled, administrators only.",
+        "operationId": "edit_wazuh_alert_notification",
+        "produces": [
+          "application/json"
+        ],
+        "consumes": [
+          "application/x-www-form-urlencoded"
+        ],
+        "parameters": [
+          {
+            "name": "wazuh_notification_policy_id",
+            "in": "formData",
+            "description": "Id of the notification policy (policy_id of the list)",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "old_wazuh_notification_ip",
+            "in": "formData",
+            "description": "Current IP of the notification",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "wazuh_notification_ip",
+            "in": "formData",
+            "description": "IPv4 address of the Wazuh agent, * for any",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "wazuh_notification_mail",
+            "in": "formData",
+            "description": "Mail address",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "endpoint_id",
+            "in": "formData",
+            "description": "Existing email connection of the new mails. When missing, a new one is created with the params below",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_server",
+            "in": "formData",
+            "description": "New connection: mail server",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_port",
+            "in": "formData",
+            "description": "New connection: port of the mail server",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "email_sender",
+            "in": "formData",
+            "description": "New connection: sender of the mails",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_username",
+            "in": "formData",
+            "description": "New connection: user name",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_password",
+            "in": "formData",
+            "description": "New connection: password",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "0": {
+            "description": "OK. rsp: num_added, other_connection (mails that keep their connection), unfiltered (mails receiving all the Wazuh alerts from another policy)"
+          },
+          "-2": {
+            "description": "INVALID_ARGUMENTS. The reason is in rsp.type"
+          },
+          "-3": {
+            "description": "NOT_GRANTED"
+          }
+        }
+      }
+    },
+    "/lua/pro/rest/v2/delete/wazuh/alert_notification.lua": {
+      "post": {
+        "tags": [
+          "Wazuh"
+        ],
+        "summary": "Delete a Wazuh notification",
+        "description": "The notification policy is deleted with its last IP, the recipient is kept. Enterprise L, ClickHouse, Wazuh integration enabled, administrators only.",
+        "operationId": "delete_wazuh_alert_notification",
+        "produces": [
+          "application/json"
+        ],
+        "consumes": [
+          "application/x-www-form-urlencoded"
+        ],
+        "parameters": [
+          {
+            "name": "wazuh_notification_policy_id",
+            "in": "formData",
+            "description": "Id of the notification policy (policy_id of the list)",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "wazuh_notification_ip",
+            "in": "formData",
+            "description": "IPv4 address of the Wazuh agent, * for any",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "0": {
+            "description": "OK"
+          },
+          "-2": {
+            "description": "INVALID_ARGUMENTS. The reason is in rsp.type"
+          },
+          "-3": {
+            "description": "NOT_GRANTED"
+          }
+        }
+      }
+    },
+    "/lua/pro/rest/v2/import/wazuh/alert_notifications.lua": {
+      "post": {
+        "tags": [
+          "Wazuh"
+        ],
+        "summary": "Import the Wazuh notifications",
+        "description": "Adds the entries of a CSV to the current ones. With an invalid line nothing is imported. Enterprise L, ClickHouse, Wazuh integration enabled, administrators only.",
+        "operationId": "import_wazuh_alert_notifications",
+        "produces": [
+          "application/json"
+        ],
+        "consumes": [
+          "application/x-www-form-urlencoded"
+        ],
+        "parameters": [
+          {
+            "name": "wazuh_notifications_csv",
+            "in": "formData",
+            "description": "CSV content, one ip,mail per line (* as IP: any)",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "endpoint_id",
+            "in": "formData",
+            "description": "Existing email connection of the new mails. When missing, a new one is created with the params below",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_server",
+            "in": "formData",
+            "description": "New connection: mail server",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_port",
+            "in": "formData",
+            "description": "New connection: port of the mail server",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "email_sender",
+            "in": "formData",
+            "description": "New connection: sender of the mails",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_username",
+            "in": "formData",
+            "description": "New connection: user name",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "smtp_password",
+            "in": "formData",
+            "description": "New connection: password",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "0": {
+            "description": "OK. rsp: num_added, other_connection (mails that keep their connection), unfiltered (mails receiving all the Wazuh alerts from another policy)"
+          },
+          "-2": {
+            "description": "INVALID_ARGUMENTS. The reason is in rsp.type; invalid_csv: the invalid lines are in rsp.errors (line, message)"
+          },
+          "-3": {
+            "description": "NOT_GRANTED"
+          }
+        }
+      }
+    },
+    "/lua/pro/rest/v2/export/wazuh/alert_notifications.lua": {
+      "get": {
+        "tags": [
+          "Wazuh"
+        ],
+        "summary": "Export the Wazuh notifications",
+        "description": "CSV file with one ip,mail per line. Enterprise L, ClickHouse, Wazuh integration enabled, administrators only.",
+        "operationId": "export_wazuh_alert_notifications",
+        "produces": [
+          "text/csv"
+        ],
+        "parameters": [],
+        "responses": {
+          "0": {
+            "description": "OK"
+          },
+          "-3": {
+            "description": "NOT_GRANTED"
+          }
+        }
+      }
+    },
+    "/lua/pro/rest/v2/get/wazuh/notifications_level.lua": {
+      "get": {
+        "tags": [
+          "Wazuh"
+        ],
+        "summary": "Get the minimum level of the Wazuh notifications",
+        "description": "Enterprise L, ClickHouse, Wazuh integration enabled, administrators only.",
+        "operationId": "get_wazuh_notifications_level",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [],
+        "responses": {
+          "0": {
+            "description": "OK. rsp: min_level, lowest_level, highest_level"
+          },
+          "-3": {
+            "description": "NOT_GRANTED"
+          }
+        }
+      }
+    },
+    "/lua/pro/rest/v2/set/wazuh/notifications_level.lua": {
+      "post": {
+        "tags": [
+          "Wazuh"
+        ],
+        "summary": "Set the minimum level of the Wazuh notifications",
+        "description": "Enterprise L, ClickHouse, Wazuh integration enabled, administrators only.",
+        "operationId": "set_wazuh_notifications_level",
+        "produces": [
+          "application/json"
+        ],
+        "consumes": [
+          "application/x-www-form-urlencoded"
+        ],
+        "parameters": [
+          {
+            "name": "wazuh_notifications_min_level",
+            "in": "formData",
+            "description": "Wazuh level, from 5 to 16",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "0": {
+            "description": "OK"
+          },
+          "-2": {
+            "description": "INVALID_ARGUMENTS. Level out of range"
+          },
+          "-3": {
+            "description": "NOT_GRANTED"
+          }
+        }
+      }
+    },
     "/lua/rest/v2/add/notification/recipient.lua": {
       "post": {
         "tags": [
@@ -2386,6 +2793,13 @@
             "type": "string"
           },
           {
+            "name": "policy_agent_ips",
+            "in": "formData",
+            "description": "Wazuh alerts only: comma-separated IPv4 addresses of the Wazuh agents, * for any: only their alerts with at least the minimum level of the Wazuh notifications (empty: all the notifications of the Wazuh alert rules)",
+            "required": false,
+            "type": "string"
+          },
+          {
             "name": "policy_recipients",
             "in": "formData",
             "description": "Comma-separated recipient ids (builtin recipient excluded)",
@@ -2478,6 +2892,13 @@
             "name": "policy_labels",
             "in": "formData",
             "description": "Comma-separated tag ids, at least one on the alert (empty: all)",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "policy_agent_ips",
+            "in": "formData",
+            "description": "Wazuh alerts only: comma-separated IPv4 addresses of the Wazuh agents, * for any: only their alerts with at least the minimum level of the Wazuh notifications (empty: all the notifications of the Wazuh alert rules; missing: unchanged)",
             "required": false,
             "type": "string"
           },
