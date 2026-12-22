@@ -1031,6 +1031,42 @@ end
 
 -- #############################################
 
+-- @brief The recipients of the notification policies matching a notification
+-- @param notification The notification
+-- @param notification_type The notification type (nil for the alerts and the issues)
+-- @param category_id The alert category of the notification
+-- @param severity_id The severity of the notification
+-- @return A table with the recipient ids as keys
+function recipients.get_policy_recipients(notification, notification_type, category_id, severity_id)
+    local notification_policies = require "notification_policies"
+    local issues_enabled = recipients.can_deliver_issues()
+    local recipient_ids = {}
+
+    if not cached_policies then
+        cached_policies = notification_policies.get_all_policies()
+    end
+
+    for _, policy in ipairs(cached_policies) do
+        if notification_policies.matches(policy, notification, notification_type, category_id, severity_id,
+            issues_enabled) then
+            if debug_vs and notification_type == "active_scans" then
+                traceError(TRACE_NORMAL, TRACE_CONSOLE, "VS: policy match: " .. policy.name)
+            end
+
+            for _, recipient_id in ipairs(policy.recipient_ids) do
+                recipient_ids[recipient_id] = true
+            end
+        else
+            debug_print("X Discarding " .. (notification.entity_val or "?") .. " notification for policy " ..
+                            policy.name)
+        end
+    end
+
+    return recipient_ids
+end
+
+-- #############################################
+
 -- @brief Dispatches a `notification` to the builtin recipient (stored alerts) and to the
 --        recipients of the matching notification policies, once per recipient
 -- Note: this is similar to Recipients::enqueue does in C++)
@@ -1040,7 +1076,6 @@ end
 -- @param recipient_id When not nil, the only recipient of the notification (no filters)
 -- @return nil
 function recipients.dispatch_notification(notification, current_script, notification_type, recipient_id)
-    local notification_policies = require "notification_policies"
     local is_vs = (notification_type == 'active_scans')
 
     if debug_vs and is_vs then
@@ -1062,33 +1097,14 @@ function recipients.dispatch_notification(notification, current_script, notifica
             cached_builtin_recipient = recipients.get_recipient_by_name("builtin_recipient_alert_store_db")
         end
 
-        if not cached_policies then
-            cached_policies = notification_policies.get_all_policies()
-        end
+        target_recipient_ids = recipients.get_policy_recipients(notification, notification_type,
+            notification_category, notification_severity)
 
         -- Builtin recipient: the alerts to be stored
         if cached_builtin_recipient and (not notification_type or notification_type == "alerts") and
             (notification.issue == nil) and
             notification_severity >= cached_builtin_recipient.minimum_severity then
             target_recipient_ids[cached_builtin_recipient.recipient_id] = true
-        end
-
-        local issues_enabled = recipients.can_deliver_issues()
-
-        for _, policy in ipairs(cached_policies) do
-            if notification_policies.matches(policy, notification, notification_type, notification_category,
-                notification_severity, issues_enabled) then
-                if debug_vs and is_vs then
-                    traceError(TRACE_NORMAL, TRACE_CONSOLE, "VS: policy match: " .. policy.name)
-                end
-
-                for _, policy_recipient_id in ipairs(policy.recipient_ids) do
-                    target_recipient_ids[policy_recipient_id] = true
-                end
-            else
-                debug_print("X Discarding " .. (notification.entity_val or "?") .. " notification for policy " ..
-                                policy.name)
-            end
         end
     end
 

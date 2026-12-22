@@ -4,10 +4,12 @@
 -- Notification policies: the notifications matching the condition of a policy (type, minimum
 -- severity, categories, host pools, active monitoring hosts, tags) are delivered to its
 -- recipients, once per recipient also when more policies match. An empty list is no filter.
+-- The Wazuh alerts have their own filter, the agent IPs (see matches_wazuh_alert).
 -- Alerts raised in C++ are matched by the NotificationPolicy class (registered here), the
 -- other notifications by notification_policies.matches (see recipients.dispatch_notification).
 --
 
+require "ntop_utils"
 require "lua_utils_generic"
 require "lua_trace"
 local json = require "dkjson"
@@ -26,6 +28,10 @@ local DETAILS_KEY = "ntopng.prefs.notification_policies.policy_id_%d.details"
 -- Notification types also delivered by the C++ alerts (see register_policy)
 local ALERTS_TYPE = "alerts"
 local ISSUES_TYPE = "issues"
+local WAZUH_TYPE = "wazuh_alerts"
+
+-- Agent IP of the policies delivering the Wazuh alerts of every agent
+notification_policies.ANY_AGENT_IP = "*"
 
 -- ##############################################
 
@@ -104,10 +110,20 @@ local function save_policy(policy)
         host_pools = policy.host_pools,
         am_hosts = policy.am_hosts,
         tags = policy.tags,
+        agent_ips = policy.agent_ips,
         recipient_ids = policy.recipient_ids
     }))
 
     register_policy(policy)
+end
+
+-- ##############################################
+
+-- @brief Whether an IP can be in the agent IPs of a policy. The Wazuh alerts have IPv4 addresses
+--        only, 0.0.0.0 when the agent IP is not known. They are compared as strings: no leading
+--        zeros (nor the port accepted by isIPv4)
+function notification_policies.is_valid_agent_ip(ip)
+    return (ip == notification_policies.ANY_AGENT_IP) or (isIPv4(ip) and ip ~= "0.0.0.0" and not ip:find(":") and not ip:find("%f[%d]0%d"))
 end
 
 -- ##############################################
@@ -144,7 +160,19 @@ local function check_policy(policy, policy_id)
     policy.host_pools = policy.host_pools or {}
     policy.am_hosts = policy.am_hosts or {}
     policy.tags = policy.tags or {}
+    -- Not specified: keep the stored ones, without them the policy delivers all the Wazuh alerts
+    policy.agent_ips = policy.agent_ips or (stored and stored.agent_ips) or {}
     policy.recipient_ids = policy.recipient_ids or {}
+
+    if policy.notifications_type ~= WAZUH_TYPE then
+        policy.agent_ips = {}
+    end
+
+    for _, ip in ipairs(policy.agent_ips) do
+        if not notification_policies.is_valid_agent_ip(ip) then
+            return { type = "invalid_param", param = "policy_agent_ips" }
+        end
+    end
 
     for _, recipient_id in ipairs(policy.recipient_ids) do
         local recipient = recipients.get_recipient(recipient_id)
@@ -167,7 +195,7 @@ end
 
 -- @brief Add a policy
 -- @param policy A table with name, enabled, notifications_type, minimum_severity, check_categories,
---        host_pools, am_hosts, tags (lists of already-validated ids) and recipient_ids
+--        host_pools, am_hosts, tags (lists of already-validated ids), agent_ips and recipient_ids
 -- @return A table with status "OK" and the policy_id, or status "failed" and an error
 function notification_policies.add_policy(policy)
     if not _lock() then
@@ -266,6 +294,7 @@ function notification_policies.get_policy(policy_id)
 
     if policy then
         policy.policy_id = policy_id
+        policy.agent_ips = policy.agent_ips or {} -- missing in the policies of the older versions
     end
 
     return policy
@@ -401,6 +430,20 @@ end
 
 -- ##############################################
 
+-- @brief Whether a Wazuh alert matches a policy. Without agent IPs, the policy delivers the
+--        notifications of the Wazuh alert rules. With them, the alerts of those agents reaching the
+--        minimum level: the only ones notified with their agent IP (see wazuh_import_utils.lua)
+local function matches_wazuh_alert(policy, agent_ip)
+    if #policy.agent_ips == 0 then
+        return true
+    end
+
+    return (agent_ip ~= nil) and (table.contains(policy.agent_ips, agent_ip) or
+        table.contains(policy.agent_ips, notification_policies.ANY_AGENT_IP))
+end
+
+-- ##############################################
+
 -- @brief Whether a notification matches a policy
 -- @param policy The policy (see get_policy)
 -- @param notification The notification (alert, issue, report...)
@@ -421,7 +464,7 @@ function notification_policies.matches(policy, notification, notification_type, 
             return false
         end
 
-        return true
+        return (notification_type ~= WAZUH_TYPE) or matches_wazuh_alert(policy, notification.agent_ip)
     end
 
     if notification.issue ~= nil then

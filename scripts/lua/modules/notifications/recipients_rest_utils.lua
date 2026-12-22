@@ -122,6 +122,21 @@ end
 
 -- ##############################################
 
+-- @brief Parses a comma-separated list of Wazuh agent IPs (checked by notification_policies)
+-- @return A lua array of IPs, nil when the param is missing (the stored ones are kept)
+function recipients_rest_utils.parse_agent_ips(ips_string)
+   if not ips_string then return nil end
+
+   local res = {}
+   for ip in ips_string:gmatch("[^,%s]+") do
+      table.insertIfNotPresent(res, ip)
+   end
+
+   return res
+end
+
+-- ##############################################
+
 -- @brief Parses and validates a severity id string and returns it as a number
 -- @param minimum_severity_id_string An string with an integer severity id as found in `alert_severities`
 -- @return A valid integer severity id or nil when validation fails
@@ -142,7 +157,8 @@ function recipients_rest_utils.parse_minimum_severity(minimum_severity_id_string
 -- @brief Parses a notification policy of a v2 notification REST request
 -- @param post The request params (_POST)
 -- @return A table with the policy (see notification_policies.add_policy), with validated
---         filters. An empty category, host pool, active monitoring host or tag list is no filter
+--         filters. An empty category, host pool, active monitoring host or tag list is no filter.
+--         agent_ips (nil when missing) is checked by notification_policies
 function recipients_rest_utils.parse_policy(post)
    return {
       name = post["policy_name"],
@@ -153,6 +169,7 @@ function recipients_rest_utils.parse_policy(post)
       host_pools = recipients_rest_utils.parse_host_pools(post["policy_host_pools"]),
       am_hosts = recipients_rest_utils.parse_am_hosts(post["policy_am_hosts"]),
       tags = recipients_rest_utils.parse_tags(post["policy_labels"]),
+      agent_ips = recipients_rest_utils.parse_agent_ips(post["policy_agent_ips"]),
       recipient_ids = recipients_rest_utils.parse_ids(post["policy_recipients"]),
    }
 end
